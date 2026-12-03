@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>拓撲弦熔融晶體：量子泡沫 → 極限曲面</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Three.js r170 ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 30% 25%, #0b1120 0%, #050811 65%, #02040a 100%);
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      color: #e2e8f0;
+      user-select: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .glass-panel {
+      background: rgba(8, 13, 27, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(51, 65, 85, 0.75);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #22d3ee;
+      border: 2px solid #081020;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.65);
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #67e8f9;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #22d3ee;
+      border: 2px solid #081020;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.65);
+    }
+    /* Custom subtle scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+    }
+    .toggle-btn {
+      transition: all 0.16s ease;
+    }
+    .toggle-btn.active {
+      background: rgba(34, 211, 238, 0.16);
+      border-color: rgba(34, 211, 238, 0.55);
+      color: #67e8f9;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.15);
+    }
+    .preset-btn.active {
+      background: rgba(129, 140, 248, 0.22);
+      border-color: rgba(129, 140, 248, 0.65);
+      color: #c7d2fe;
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Top-Left Title & Real-Time Scientific Telemetry HUD -->
+  <aside id="hud-panel" class="fixed top-3 left-3 sm:top-4 sm:left-4 z-20 w-[calc(100vw-24px)] max-w-[330px] glass-panel rounded-2xl p-3.5 sm:p-4 transition-all duration-200">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <h1 class="text-sm sm:text-[15px] font-bold tracking-tight text-slate-100 leading-snug">
+          拓撲弦熔融晶體：量子泡沫 → 極限曲面
+        </h1>
+        <p class="text-[11px] text-slate-400 font-mono-num mt-0.5">
+          Planck (ℓ<sub>P</sub>) → String (ℓ<sub>s</sub>) | ℂ³ Melting Crystal
+        </p>
+      </div>
+      <button id="btn-toggle-hud" title="收合遙測數據" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 transition">
+        <svg id="icon-hud-chevron" class="w-4 h-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Phase Indicator Pill -->
+    <div class="mt-2.5 flex items-center justify-between gap-2">
+      <span id="phase-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border bg-amber-500/15 border-amber-400/40 text-amber-300">
+        <span id="phase-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="phase-label">粗粒化相變區 (0.65 ≤ s &lt; 1.30)</span>
+      </span>
+      <span id="hud-fps" class="font-mono-num text-[11px] text-emerald-400/90 font-medium">60 FPS</span>
+    </div>
+
+    <!-- Collapsible Telemetry Body -->
+    <div id="hud-body" class="mt-3 space-y-2.5 text-xs border-t border-slate-700/50 pt-2.5">
+      <!-- Scale & Coupling -->
+      <div class="grid grid-cols-2 gap-2">
+        <div class="bg-slate-900/55 rounded-xl px-2.5 py-1.5 border border-slate-800/70">
+          <div class="text-[10px] text-slate-400">觀測尺度 L / ℓ<sub>P</sub></div>
+          <div id="val-scale" class="font-mono-num text-cyan-300 font-semibold text-[13px] mt-0.5">10<sup>0.78</sup> ≈ 6.03</div>
+        </div>
+        <div class="bg-slate-900/55 rounded-xl px-2.5 py-1.5 border border-slate-800/70">
+          <div class="text-[10px] text-slate-400">弦耦合 g<sub>s</sub> &amp; q = e<sup>-g<sub>s</sub></sup></div>
+          <div id="val-gs" class="font-mono-num text-amber-300 font-semibold text-[13px] mt-0.5">0.208 / 0.812</div>
+        </div>
+      </div>
+
+      <!-- Volume Convergence Verification -->
+      <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800/80">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-slate-300 font-medium">體積收斂 g<sub>s</sub>³ |π| vs 2ζ(3)</span>
+          <span id="val-vol-err" class="font-mono-num text-[11px] text-cyan-300">誤差 0.0%</span>
+        </div>
+        <div class="flex items-baseline justify-between mt-1 font-mono-num">
+          <span id="val-vol-sim" class="text-sm font-bold text-slate-100">2.4041</span>
+          <span class="text-[11px] text-slate-400">解析極限: 2.4041</span>
+        </div>
+        <div class="mt-1.5 w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="bar-convergence" class="h-full bg-gradient-to-r from-indigo-400 via-cyan-400 to-emerald-400 rounded-full transition-all duration-150" style="width: 92%"></div>
+        </div>
+      </div>
+
+      <!-- Cubes, Culling & RMS Fluctuation -->
+      <div class="grid grid-cols-3 gap-1.5 text-center">
+        <div class="bg-slate-900/50 rounded-xl px-2 py-1.5 border border-slate-800/60">
+          <div class="text-[10px] text-slate-400">總方塊 |π|</div>
+          <div id="val-total-cubes" class="font-mono-num text-slate-100 font-semibold text-xs mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-900/50 rounded-xl px-2 py-1.5 border border-slate-800/60">
+          <div class="text-[10px] text-slate-400">外殼實例</div>
+          <div id="val-shell-cubes" class="font-mono-num text-indigo-300 font-semibold text-xs mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-900/50 rounded-xl px-2 py-1.5 border border-slate-800/60">
+          <div class="text-[10px] text-slate-400">RMS(Δh)</div>
+          <div id="val-rms" class="font-mono-num text-amber-300 font-semibold text-xs mt-0.5">0.000</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Control Panel Toggle Button (always accessible) -->
+  <button id="btn-open-controls" class="hidden fixed top-3 right-3 sm:top-4 sm:right-4 z-30 glass-panel rounded-xl px-3 py-2 text-xs font-medium text-cyan-300 hover:bg-slate-800/80 flex items-center gap-1.5 transition">
+    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+    </svg>
+    <span>控制面板</span>
+  </button>
+
+  <!-- Right Collapsible Control Panel -->
+  <aside id="control-panel" class="fixed top-3 right-3 sm:top-4 sm:right-4 z-20 w-[calc(100vw-24px)] max-w-[310px] max-h-[calc(100vh-24px)] sm:max-h-[calc(100vh-32px)] glass-panel rounded-2xl flex flex-col overflow-hidden transition-all duration-200">
+    <!-- Header -->
+    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-700/50">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+        <span class="text-xs font-semibold tracking-wide text-slate-200">重整化群與渲染控制</span>
+      </div>
+      <button id="btn-close-controls" title="收合控制面板" class="p-1 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Scrollable Controls Body -->
+    <div class="p-4 space-y-4 overflow-y-auto custom-scroll text-xs">
+      <!-- Prominent Auto RG Flow Cruise Button -->
+      <button id="btn-rg-cruise" class="w-full py-2.5 px-3 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500/25 via-indigo-500/25 to-amber-500/20 border border-cyan-400/50 text-cyan-200 hover:from-cyan-500/35 hover:to-amber-500/30 shadow-[0_0_18px_rgba(34,211,238,0.18)] transition active:scale-[0.99]">
+        <svg id="icon-cruise-play" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+        <svg id="icon-cruise-stop" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6 6h12v12H6z" />
+        </svg>
+        <span id="label-cruise">自動尺度巡航 (RG Flow: 0 → 2)</span>
+      </button>
+
+      <!-- Main Log Scale Slider -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label for="slider-log-scale" class="text-slate-300 font-medium">對數觀測尺度 s = log₁₀(L/ℓ<sub>P</sub>)</label>
+          <span id="readout-s" class="font-mono-num text-cyan-300 font-semibold">0.78</span>
+        </div>
+        <input id="slider-log-scale" type="range" min="0" max="2" step="0.005" value="0.78" />
+        <div class="flex justify-between text-[10px] text-slate-400 font-mono-num">
+          <span>0.0 普朗克泡沫</span>
+          <span>1.0 相變</span>
+          <span>2.0 弦尺度</span>
+        </div>
+      </div>
+
+      <!-- Coupled vs Decoupled Mode Switch -->
+      <div class="space-y-1.5">
+        <div class="text-[11px] text-slate-400 font-medium">參數演化模式</div>
+        <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-900/70 rounded-xl border border-slate-800/80">
+          <button id="btn-mode-coupled" class="py-1.5 rounded-lg text-[11px] font-medium bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 transition">
+            連動敘事模式
+          </button>
+          <button id="btn-mode-decoupled" class="py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-slate-200 border border-transparent transition">
+            獨立實驗模式
+          </button>
+        </div>
+      </div>
+
+      <!-- Decoupled Sliders (Hidden in Coupled Mode) -->
+      <div id="decoupled-controls" class="hidden space-y-3 p-3 rounded-xl bg-slate-900/60 border border-slate-800/80">
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px]">
+            <span class="text-slate-300">弦耦合常數 g<sub>s</sub></span>
+            <span id="readout-gs-manual" class="font-mono-num text-amber-300">0.208</span>
+          </div>
+          <input id="slider-gs" type="range" min="0.045" max="0.65" step="0.002" value="0.208" />
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px]">
+            <span class="text-slate-300">離散晶體透明度</span>
+            <span id="readout-crystal-op" class="font-mono-num text-cyan-300">100%</span>
+          </div>
+          <input id="slider-crystal-op" type="range" min="0" max="1" step="0.01" value="1" />
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px]">
+            <span class="text-slate-300">極限曲面透明度</span>
+            <span id="readout-limit-op" class="font-mono-num text-indigo-300">35%</span>
+          </div>
+          <input id="slider-limit-op" type="range" min="0" max="1" step="0.01" value="0.35" />
+        </div>
+      </div>
+
+      <!-- Camera Presets -->
+      <div class="space-y-1.5">
+        <div class="text-[11px] text-slate-400 font-medium">視角預設 (Camera Presets)</div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btn-cam-3d" class="preset-btn active py-1.5 px-1 rounded-xl border border-slate-700/70 bg-slate-900/60 text-[11px] text-slate-300 hover:bg-slate-800/80 transition">
+            3D 斜角
+          </button>
+          <button id="btn-cam-iso" class="preset-btn py-1.5 px-1 rounded-xl border border-slate-700/70 bg-slate-900/60 text-[11px] text-slate-300 hover:bg-slate-800/80 transition">
+            (1,1,1) 菱形
+          </button>
+          <button id="btn-cam-amoeba" class="preset-btn py-1.5 px-1 rounded-xl border border-slate-700/70 bg-slate-900/60 text-[11px] text-slate-300 hover:bg-slate-800/80 transition">
+            Amoeba 正交
+          </button>
+        </div>
+      </div>
+
+      <!-- Layer Toggles -->
+      <div class="space-y-1.5">
+        <div class="text-[11px] text-slate-400 font-medium">幾何圖層與診斷</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="toggle-ronkin" class="toggle-btn active py-1.5 px-2 rounded-xl border border-slate-700/70 bg-slate-900/50 text-[11px] text-slate-300 text-left flex items-center justify-between">
+            <span>極限曲面</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+          </button>
+          <button id="toggle-spine" class="toggle-btn active py-1.5 px-2 rounded-xl border border-slate-700/70 bg-slate-900/50 text-[11px] text-slate-300 text-left flex items-center justify-between">
+            <span>熱帶骨架</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+          </button>
+          <button id="toggle-strings" class="toggle-btn active py-1.5 px-2 rounded-xl border border-slate-700/70 bg-slate-900/50 text-[11px] text-slate-300 text-left flex items-center justify-between">
+            <span>湧現弦波</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+          </button>
+          <button id="toggle-walls" class="toggle-btn active py-1.5 px-2 rounded-xl border border-slate-700/70 bg-slate-900/50 text-[11px] text-slate-300 text-left flex items-center justify-between">
+            <span>凍結座標壁</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+          </button>
+          <button id="toggle-heatmap" class="toggle-btn col-span-2 py-1.5 px-2.5 rounded-xl border border-slate-700/70 bg-slate-900/50 text-[11px] text-slate-300 text-left flex items-center justify-between">
+            <span>漲落誤差熱圖 (Δh = g<sub>s</sub>H − Z<sub>lim</sub>)</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Simulation Action Buttons -->
+      <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-700/50">
+        <button id="btn-pause" class="py-2 px-2.5 rounded-xl border border-slate-700/80 bg-slate-800/70 hover:bg-slate-700/80 text-slate-200 font-medium text-[11px] transition">
+          暫停漲落
+        </button>
+        <button id="btn-thermalize" class="py-2 px-2.5 rounded-xl border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-medium text-[11px] transition">
+          瞬間熱平衡 (Gibbs)
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Subtle Bottom-Left Interaction Hint -->
+  <div class="fixed bottom-3 left-3 sm:bottom-4 sm:left-4 z-10 pointer-events-none hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full glass-panel text-[11px] text-slate-400">
+    <span>左鍵拖曳旋轉</span>
+    <span class="text-slate-600">•</span>
+    <span>滾輪縮放</span>
+    <span class="text-slate-600">•</span>
+    <span>右鍵平移</span>
+  </div>
+
+  <!-- Main 3D Simulation & Physics Engine -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. PHYSICAL CONSTANTS & COORDINATE CONVENTION
+    // =========================================================================
+    // Physics coordinates (X, Y, Z) in normalized O(1) octant [0, L_BOX]^3.
+    // Even (right-handed, det = +1) cyclic permutation to Three.js world space:
+    //   threeX = physY,  threeY = physZ (height UP),  threeZ = physX
+    const L_BOX = 4.2;
+    const M = 64;                      // 2D height field dimension (64x64)
+    const MAX_INSTANCES = 16384;       // Pre-allocated InstancedMesh capacity
+    const TWO_ZETA_3 = 2.404113806319; // Exact rescaled volume for q = exp(-g_s)
+    const A_MIN = Math.exp(-L_BOX * 0.5);
+
+    function physToThree(x, y, z, out) {
+      out.set(y, z, x);
+      return out;
+    }
+
+    // 16-point Gauss-Legendre nodes & weights on [-1, 1]
+    const GL16_X = new Float64Array([
+      -0.9894009349916499, -0.9445750230732326, -0.8656312023878318, -0.7554044083550030,
+      -0.6178762444026438, -0.4580167776572274, -0.2816035507792589, -0.0950125098376374,
+       0.0950125098376374,  0.2816035507792589,  0.4580167776572274,  0.6178762444026438,
+       0.7554044083550030,  0.8656312023878318,  0.9445750230732326,  0.9894009349916499
+    ]);
+    const GL16_W = new Float64Array([
+      0.0271524594117541, 0.0622535239386479, 0.0951585116824928, 0.1246289712555339,
+      0.1495959888165767, 0.1691565193950025, 0.1826034150449236, 0.1894506104550685,
+      0.1894506104550685, 0.1826034150449236, 0.1691565193950025, 0.1495959888165767,
+      0.1246289712555339, 0.0951585116824928, 0.0622535239386479, 0.0271524594117541
+    ]);
+
+    function clamp(v, lo, hi) {
+      return v < lo ? lo : (v > hi ? hi : v);
+    }
+
+    // =========================================================================
+    // 2. ANALYTICAL RONKIN LIMIT SHAPE & 96x96 HEIGHT LOOKUP TABLE
+    // =========================================================================
+    // Evaluates Ronkin function R(u, v) and analytical normal (nx, ny, nz)
+    // in liquid region Patch 1 (a <= 1, b <= 1, a + b >= 1), where a=e^-u, b=e^-v.
+    function evalRonkinPatch1(a, b, out) {
+      const u = -Math.log(Math.max(a, 1e-12));
+      const v = -Math.log(Math.max(b, 1e-12));
+      if (a + b <= 1.0 + 1e-9) {
+        out.R = 0.0;
+        out.X = 2.0 * u;
+        out.Y = 2.0 * v;
+        out.Z = 0.0;
+        out.nx = 0.0;
+        out.ny = 0.0;
+        out.nz = 1.0;
+        out.u = u;
+        out.v = v;
+        return out;
+      }
+
+      const cosAlpha = clamp((1.0 + b * b - a * a) / (2.0 * b), -1.0, 1.0);
+      const cosBeta  = clamp((1.0 + a * a - b * b) / (2.0 * a), -1.0, 1.0);
+      const alpha = Math.acos(cosAlpha);
+      const beta  = Math.acos(cosBeta);
+      const gamma = Math.max(0.0, Math.PI - alpha - beta);
+
+      // 16-point Gauss-Legendre integration of ln(1 + b^2 + 2b cos(phi)) on [0, pi - alpha]
+      const upper = Math.PI - alpha;
+      const half = 0.5 * upper;
+      let integral = 0.0;
+      const onePlusB2 = 1.0 + b * b;
+      const twoB = 2.0 * b;
+      for (let k = 0; k < 16; k++) {
+        const phi = half * (GL16_X[k] + 1.0);
+        const arg = Math.max(1e-14, onePlusB2 + twoB * Math.cos(phi));
+        integral += GL16_W[k] * Math.log(arg);
+      }
+      integral *= half;
+
+      const R = Math.max(0.0, -(alpha / Math.PI) * u + integral / (2.0 * Math.PI));
+      const nLen = Math.hypot(alpha, beta, gamma) || 1.0;
+
+      out.R = R;
+      out.X = 2.0 * (u + R);
+      out.Y = 2.0 * (v + R);
+      out.Z = 2.0 * R;
+      out.nx = alpha / nLen;
+      out.ny = beta / nLen;
+      out.nz = gamma / nLen;
+      out.u = u;
+      out.v = v;
+      return out;
+    }
+
+    // General Ronkin R(u, v) for any real (u, v) using S3 symmetry (for LUT bisection)
+    const _tmpR = { R: 0, X: 0, Y: 0, Z: 0, nx: 0, ny: 0, nz: 1, u: 0, v: 0 };
+    function evalRonkinGeneral(u, v) {
+      // Shift so that min(u, v, 0) = 0 using R(u, v) symmetry:
+      // 1 + e^-u + e^-v -> factor out largest term
+      if (u >= 0 && v >= 0) {
+        const a = Math.exp(-u);
+        const b = Math.exp(-v);
+        if (a + b <= 1.0) return 0.0;
+        return evalRonkinPatch1(a, b, _tmpR).R;
+      } else if (u < v && u < 0) {
+        // Factor out e^-u: R(u, v) = -u + R(-u, v - u)
+        const u2 = -u;
+        const v2 = v - u;
+        const a = Math.exp(-u2);
+        const b = Math.exp(-v2);
+        const r2 = (a + b <= 1.0) ? 0.0 : evalRonkinPatch1(a, b, _tmpR).R;
+        return -u + r2;
+      } else {
+        // Factor out e^-v: R(u, v) = -v + R(u - v, -v)
+        const u2 = u - v;
+        const v2 = -v;
+        const a = Math.exp(-u2);
+        const b = Math.exp(-v2);
+        const r2 = (a + b <= 1.0) ? 0.0 : evalRonkinPatch1(a, b, _tmpR).R;
+        return -v + r2;
+      }
+    }
+
+    // Precompute 96x96 analytical limit height LUT Z_lim(X, Y) over [0, L_BOX]^2
+    const LUT_N = 96;
+    const limitHeightLUT = new Float32Array(LUT_N * LUT_N);
+    function buildLimitHeightLUT() {
+      for (let iy = 0; iy < LUT_N; iy++) {
+        const Y = (iy / (LUT_N - 1)) * L_BOX;
+        const eY = Math.exp(-0.5 * Y);
+        for (let ix = 0; ix < LUT_N; ix++) {
+          const X = (ix / (LUT_N - 1)) * L_BOX;
+          const eX = Math.exp(-0.5 * X);
+          if (eX + eY <= 1.0 + 1e-7) {
+            limitHeightLUT[ix * LUT_N + iy] = 0.0;
+            continue;
+          }
+          // Solve f(Z) = Z - 2 * R((X - Z)/2, (Y - Z)/2) = 0 via bisection
+          let lo = 0.0;
+          let hi = L_BOX * 1.5;
+          for (let it = 0; it < 22; it++) {
+            const mid = 0.5 * (lo + hi);
+            const val = mid - 2.0 * evalRonkinGeneral(0.5 * (X - mid), 0.5 * (Y - mid));
+            if (val < 0.0) lo = mid;
+            else hi = mid;
+          }
+          limitHeightLUT[ix * LUT_N + iy] = 0.5 * (lo + hi);
+        }
+      }
+    }
+
+    function sampleLimitHeight(X, Y) {
+      if (X >= L_BOX || Y >= L_BOX) return 0.0;
+      const fx = clamp((X / L_BOX) * (LUT_N - 1), 0, LUT_N - 1.001);
+      const fy = clamp((Y / L_BOX) * (LUT_N - 1), 0, LUT_N - 1.001);
+      const ix = fx | 0;
+      const iy = fy | 0;
+      const tx = fx - ix;
+      const ty = fy - iy;
+      const h00 = limitHeightLUT[ix * LUT_N + iy];
+      const h10 = limitHeightLUT[(ix + 1) * LUT_N + iy];
+      const h01 = limitHeightLUT[ix * LUT_N + iy + 1];
+      const h11 = limitHeightLUT[(ix + 1) * LUT_N + iy + 1];
+      const h0 = h00 + tx * (h10 - h00);
+      const h1 = h01 + tx * (h11 - h01);
+      return h0 + ty * (h1 - h0);
+    }
+
+    // Build Watertight S3 3-Patch Ronkin Limit Shape BufferGeometry
+    function buildRonkinGeometry(gridRes = 42) {
+      const vertsPerPatch = (gridRes + 1) * (gridRes + 1);
+      const trisPerPatch = gridRes * gridRes * 2;
+      const totalVerts = vertsPerPatch * 3;
+      const totalIndices = trisPerPatch * 3 * 3;
+
+      const positions = new Float32Array(totalVerts * 3);
+      const normals = new Float32Array(totalVerts * 3);
+      const physNormals = new Float32Array(totalVerts * 3);
+      const boundaryTau = new Float32Array(totalVerts);
+      const uvParams = new Float32Array(totalVerts * 2);
+      const indices = new Uint32Array(totalIndices);
+
+      const sample = { R: 0, X: 0, Y: 0, Z: 0, nx: 0, ny: 0, nz: 1, u: 0, v: 0 };
+      const p3 = new THREE.Vector3();
+      const n3 = new THREE.Vector3();
+
+      // Precompute Patch 1 grid in physics coordinates
+      const p1Pos = new Float32Array(vertsPerPatch * 3);
+      const p1Norm = new Float32Array(vertsPerPatch * 3);
+      const p1Tau = new Float32Array(vertsPerPatch);
+      const p1UV = new Float32Array(vertsPerPatch * 2);
+
+      for (let it = 0; it <= gridRes; it++) {
+        const tNorm = it / gridRes;
+        // Higher resolution near frozen boundary (tau -> 0)
+        const tau = Math.pow(tNorm, 1.5);
+        const aLo = Math.max(tau, A_MIN);
+        const aHi = Math.min(1.0, 1.0 + tau - A_MIN);
+
+        for (let iw = 0; iw <= gridRes; iw++) {
+          const w = iw / gridRes;
+          const a = aLo + w * (aHi - aLo);
+          const b = 1.0 + tau - a;
+          evalRonkinPatch1(a, b, sample);
+
+          const idx = it * (gridRes + 1) + iw;
+          p1Pos[idx * 3]     = sample.X;
+          p1Pos[idx * 3 + 1] = sample.Y;
+          p1Pos[idx * 3 + 2] = sample.Z;
+
+          p1Norm[idx * 3]     = sample.nx;
+          p1Norm[idx * 3 + 1] = sample.ny;
+          p1Norm[idx * 3 + 2] = sample.nz;
+
+          p1Tau[idx] = tau;
+          p1UV[idx * 2]     = sample.u;
+          p1UV[idx * 2 + 1] = sample.v;
+        }
+      }
+
+      // Emit 3 cyclic patches:
+      // patch 0: (X, Y, Z)
+      // patch 1: (Y, Z, X)
+      // patch 2: (Z, X, Y)
+      let idxCursor = 0;
+      const vA = new THREE.Vector3();
+      const vB = new THREE.Vector3();
+      const vC = new THREE.Vector3();
+      const e1 = new THREE.Vector3();
+      const e2 = new THREE.Vector3();
+      const faceN = new THREE.Vector3();
+      const avgN = new THREE.Vector3();
+
+      for (let p = 0; p < 3; p++) {
+        const vOffset = p * vertsPerPatch;
+        for (let i = 0; i < vertsPerPatch; i++) {
+          const px = p1Pos[i * 3];
+          const py = p1Pos[i * 3 + 1];
+          const pz = p1Pos[i * 3 + 2];
+          const nx = p1Norm[i * 3];
+          const ny = p1Norm[i * 3 + 1];
+          const nz = p1Norm[i * 3 + 2];
+
+          let cx, cy, cz, cnx, cny, cnz;
+          if (p === 0) {
+            cx = px; cy = py; cz = pz;
+            cnx = nx; cny = ny; cnz = nz;
+          } else if (p === 1) {
+            cx = py; cy = pz; cz = px;
+            cnx = ny; cny = nz; cnz = nx;
+          } else {
+            cx = pz; cy = px; cz = py;
+            cnx = nz; cny = nx; cnz = ny;
+          }
+
+          physToThree(cx, cy, cz, p3);
+          physToThree(cnx, cny, cnz, n3);
+
+          const vi = vOffset + i;
+          positions[vi * 3]     = p3.x;
+          positions[vi * 3 + 1] = p3.y;
+          positions[vi * 3 + 2] = p3.z;
+
+          normals[vi * 3]     = n3.x;
+          normals[vi * 3 + 1] = n3.y;
+          normals[vi * 3 + 2] = n3.z;
+
+          physNormals[vi * 3]     = cnx;
+          physNormals[vi * 3 + 1] = cny;
+          physNormals[vi * 3 + 2] = cnz;
+
+          boundaryTau[vi] = p1Tau[i];
+          uvParams[vi * 2]     = p1UV[i * 2];
+          uvParams[vi * 2 + 1] = p1UV[i * 2 + 1];
+        }
+
+        // Build triangles with winding verified against analytical outward normal
+        for (let it = 0; it < gridRes; it++) {
+          for (let iw = 0; iw < gridRes; iw++) {
+            const a = vOffset + it * (gridRes + 1) + iw;
+            const b = a + 1;
+            const c = a + (gridRes + 1);
+            const d = c + 1;
+
+            // Check winding on first triangle (a, b, d)
+            vA.fromArray(positions, a * 3);
+            vB.fromArray(positions, b * 3);
+            vC.fromArray(positions, d * 3);
+            e1.subVectors(vB, vA);
+            e2.subVectors(vC, vA);
+            faceN.crossVectors(e1, e2);
+            avgN.fromArray(normals, a * 3);
+
+            if (faceN.dot(avgN) >= 0) {
+              indices[idxCursor++] = a;
+              indices[idxCursor++] = b;
+              indices[idxCursor++] = d;
+              indices[idxCursor++] = a;
+              indices[idxCursor++] = d;
+              indices[idxCursor++] = c;
+            } else {
+              indices[idxCursor++] = a;
+              indices[idxCursor++] = d;
+              indices[idxCursor++] = b;
+              indices[idxCursor++] = a;
+              indices[idxCursor++] = c;
+              indices[idxCursor++] = d;
+            }
+          }
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      geo.setAttribute('aPhysNormal', new THREE.BufferAttribute(physNormals, 3));
+      geo.setAttribute('aBoundaryTau', new THREE.BufferAttribute(boundaryTau, 1));
+      geo.setAttribute('aUVParam', new THREE.BufferAttribute(uvParams, 2));
+      geo.setIndex(new THREE.BufferAttribute(indices, 1));
+      return geo;
+    }
+
+    // =========================================================================
+    // 3. 3D PLANE PARTITION STOCHASTIC ENGINE (GIBBS + GLAUBER + SHELL CULLING)
+    // =========================================================================
+    const H = new Int16Array(M * M);
+    let totalVolume = 0;
+    let exposedShellCount = 0;
+    let currentRmsError = 0;
+
+    // Lightweight fixed-size birth/flash tracker per column (no per-frame GC)
+    const colFlashTime = new Float32Array(M * M);
+    const colFlashDir = new Int8Array(M * M); // +1 birth, -1 evaporation
+
+    // Pre-allocated InstancedBufferAttribute arrays
+    const instGridPos = new Float32Array(MAX_INSTANCES * 3);
+    const instAnim = new Float32Array(MAX_INSTANCES * 3); // [scale, flash, signedErr]
+
+    function gibbsSweep(gs) {
+      const negGs = -gs;
+      for (let parity = 0; parity < 2; parity++) {
+        for (let i = 0; i < M; i++) {
+          const rowOff = i * M;
+          const jStart = (i + parity) & 1;
+          for (let j = jStart; j < M; j += 2) {
+            const hDown  = (i + 1 < M) ? H[rowOff + M + j] : 0;
+            const hRight = (j + 1 < M) ? H[rowOff + j + 1] : 0;
+            const hUp    = (i > 0) ? H[rowOff - M + j] : M;
+            const hLeft  = (j > 0) ? H[rowOff + j - 1] : M;
+
+            const hMin = hDown > hRight ? hDown : hRight;
+            const hMax = hUp < hLeft ? hUp : hLeft;
+            const L = hMax - hMin + 1;
+
+            if (L <= 1) {
+              H[rowOff + j] = hMin;
+              continue;
+            }
+
+            const U = Math.random() * 0.9999999;
+            const qL = Math.exp(negGs * L);
+            let delta;
+            if (qL > 0.999999) {
+              delta = Math.floor(U * L);
+            } else {
+              delta = Math.floor(Math.log(1.0 - U * (1.0 - qL)) / negGs);
+            }
+            if (delta < 0) delta = 0;
+            else if (delta >= L) delta = L - 1;
+            H[rowOff + j] = hMin + delta;
+          }
+        }
+      }
+    }
+
+    function glauberStep(gs, proposals, nowSec) {
+      const q = Math.exp(-gs);
+      const pAdd = q / (1.0 + q);
+      const pSub = 1.0 / (1.0 + q);
+
+      // Estimate active radius ~ L_BOX / gs + 3 for focused proposals
+      const activeMax = Math.min(M, Math.max(8, Math.ceil(L_BOX / gs) + 3));
+
+      for (let s = 0; s < proposals; s++) {
+        const i = (Math.random() * activeMax) | 0;
+        const j = (Math.random() * activeMax) | 0;
+        const idx = i * M + j;
+        const h = H[idx];
+
+        const hDown  = (i + 1 < M) ? H[idx + M] : 0;
+        const hRight = (j + 1 < M) ? H[idx + 1] : 0;
+        const hUp    = (i > 0) ? H[idx - M] : M;
+        const hLeft  = (j > 0) ? H[idx - 1] : M;
+
+        const hMin = hDown > hRight ? hDown : hRight;
+        const hMax = hUp < hLeft ? hUp : hLeft;
+
+        // Randomly propose +1 or -1
+        if (Math.random() < 0.5) {
+          if (h < hMax && Math.random() < pAdd) {
+            H[idx] = h + 1;
+            colFlashTime[idx] = nowSec;
+            colFlashDir[idx] = 1;
+          }
+        } else {
+          if (h > hMin && Math.random() < pSub) {
+            H[idx] = h - 1;
+            colFlashTime[idx] = nowSec;
+            colFlashDir[idx] = -1;
+          }
+        }
+      }
+    }
+
+    function rebuildShellInstances(gs, nowSec, gridAttr, animAttr, instMesh) {
+      let count = 0;
+      let vol = 0;
+      let sqErrSum = 0;
+      let activeCols = 0;
+
+      for (let i = 0; i < M; i++) {
+        const rowOff = i * M;
+        const physX = (i + 0.5) * gs;
+        for (let j = 0; j < M; j++) {
+          const idx = rowOff + j;
+          const h = H[idx];
+          if (h <= 0) continue;
+
+          vol += h;
+          const physY = (j + 0.5) * gs;
+          const zLim = sampleLimitHeight(physX, physY);
+          const signedErr = h * gs - zLim;
+
+          if (physX < L_BOX && physY < L_BOX) {
+            sqErrSum += signedErr * signedErr;
+            activeCols++;
+          }
+
+          // Surface-Shell Culling: emit only exposed cubes along +X, +Y, or +Z
+          const hX = (i + 1 < M) ? H[idx + M] : 0;
+          const hY = (j + 1 < M) ? H[idx + 1] : 0;
+          let kStart = hX < hY ? hX : hY;
+          if (kStart > h - 1) kStart = h - 1;
+          if (kStart < 0) kStart = 0;
+
+          // Compute micro-pop birth/evaporation flash for top cube of column
+          const dt = nowSec - colFlashTime[idx];
+          const hasFlash = dt >= 0 && dt < 0.22;
+          const flashNorm = hasFlash ? (1.0 - dt / 0.22) : 0.0;
+
+          for (let k = kStart; k < h; k++) {
+            if (count >= MAX_INSTANCES) break;
+            const c3 = count * 3;
+            instGridPos[c3]     = i;
+            instGridPos[c3 + 1] = j;
+            instGridPos[c3 + 2] = k;
+
+            const isTop = (k === h - 1);
+            let scale = 1.0;
+            let flash = 0.0;
+            if (isTop && hasFlash) {
+              flash = flashNorm * flashNorm;
+              if (colFlashDir[idx] > 0) {
+                // Smooth pop-in scale from 0.72 to 1.0
+                scale = 0.72 + 0.28 * (1.0 - flashNorm * flashNorm);
+              }
+            }
+
+            instAnim[c3]     = scale;
+            instAnim[c3 + 1] = flash;
+            instAnim[c3 + 2] = signedErr;
+            count++;
+          }
+        }
+      }
+
+      totalVolume = vol;
+      exposedShellCount = count;
+      currentRmsError = activeCols > 0 ? Math.sqrt(sqErrSum / activeCols) : 0.0;
+
+      instMesh.count = count;
+      gridAttr.needsUpdate = true;
+      animAttr.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 4. THREE.JS SCENE, CAMERAS & ORBIT CONTROLS
+    // =========================================================================
+    buildLimitHeightLUT();
+
+    const container = document.getElementById('canvas-container');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+
+    const TARGET_CENTER = new THREE.Vector3(0.85, 0.85, 0.85);
+    const aspect = window.innerWidth / window.innerHeight;
+    const perspCam = new THREE.PerspectiveCamera(42, aspect, 0.05, 80);
+    perspCam.position.set(4.8, 4.4, 5.2);
+
+    const orthoFrustum = 5.4;
+    const orthoCam = new THREE.OrthographicCamera(
+      -orthoFrustum * aspect * 0.5,
+       orthoFrustum * aspect * 0.5,
+       orthoFrustum * 0.5,
+      -orthoFrustum * 0.5,
+      0.05,
+      80
+    );
+    orthoCam.position.set(6.5, 6.5, 6.5);
+
+    let activeCamera = perspCam;
+    let controls = new OrbitControls(activeCamera, renderer.domElement);
+    controls.target.copy(TARGET_CENTER);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 1.4;
+    controls.maxDistance = 18.0;
+    controls.update();
+
+    // =========================================================================
+    // 5. FOUR-LAYER CUSTOM SHADER PIPELINE
+    // =========================================================================
+
+    // --- LAYER 1: DISCRETE QUANTUM FOAM (InstancedMesh) ---
+    const cubeGeo = new THREE.BoxGeometry(1, 1, 1);
+    const aGridPosAttr = new THREE.InstancedBufferAttribute(instGridPos, 3);
+    const aAnimAttr = new THREE.InstancedBufferAttribute(instAnim, 3);
+    aGridPosAttr.setUsage(THREE.DynamicDrawUsage);
+    aAnimAttr.setUsage(THREE.DynamicDrawUsage);
+    cubeGeo.setAttribute('aGridPos', aGridPosAttr);
+    cubeGeo.setAttribute('aAnim', aAnimAttr);
+
+    const crystalMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: true,
+      uniforms: {
+        uGs: { value: 0.208 },
+        uCrystalOpacity: { value: 1.0 },
+        uHeatmapMix: { value: 0.0 },
+        uLightDir: { value: new THREE.Vector3(0.55, 0.85, 0.45).normalize() }
+      },
+      vertexShader: /* glsl */ `
+        attribute vec3 aGridPos;
+        attribute vec3 aAnim; // x: scale, y: flash, z: signedErr
+
+        uniform float uGs;
+
+        varying vec3 vPhysNormal;
+        varying vec2 vFaceUv;
+        varying float vFlash;
+        varying float vErr;
+        varying vec3 vWorldPos;
+
+        void main() {
+          // Map Three.js BoxGeometry normal (threeX=physY, threeY=physZ, threeZ=physX) back to physics normal
+          vPhysNormal = vec3(normal.z, normal.x, normal.y);
+          vFaceUv = uv;
+          vFlash = aAnim.y;
+          vErr = aAnim.z;
+
+          float cubeSize = uGs * aAnim.x;
+          vec3 physCenter = uGs * (aGridPos + 0.5);
+          // Even cyclic permutation: threeX = physY, threeY = physZ, threeZ = physX
+          vec3 worldCenter = vec3(physCenter.y, physCenter.z, physCenter.x);
+          vec3 worldPos = worldCenter + position * cubeSize;
+
+          vWorldPos = worldPos;
+          gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uCrystalOpacity;
+        uniform float uHeatmapMix;
+        uniform vec3 uLightDir;
+
+        varying vec3 vPhysNormal;
+        varying vec2 vFaceUv;
+        varying float vFlash;
+        varying float vErr;
+        varying vec3 vWorldPos;
+
+        void main() {
+          if (uCrystalOpacity < 0.01) discard;
+
+          // Identical Lozenge Tiling 3-face color harmony
+          vec3 colX = vec3(0.133, 0.827, 0.933); // +X: Luminous Cyan-Teal (#22d3ee)
+          vec3 colY = vec3(0.984, 0.749, 0.141); // +Y: Warm Amber-Gold (#fbbf24)
+          vec3 colZ = vec3(0.506, 0.549, 0.973); // +Z: Rich Indigo-Violet (#818cf8)
+
+          vec3 absN = abs(vPhysNormal);
+          vec3 baseCol = absN.x * colX + absN.y * colY + absN.z * colZ;
+
+          // Subtle directional shading
+          vec3 worldN = normalize(vec3(vPhysNormal.y, vPhysNormal.z, vPhysNormal.x));
+          float ndl = 0.62 + 0.38 * max(dot(worldN, uLightDir), 0.0);
+          baseCol *= ndl;
+
+          // Optional Fluctuation Heatmap Mode (blue = below limit, red/amber = above limit)
+          if (uHeatmapMix > 0.001) {
+            float e = clamp(vErr * 3.8, -1.0, 1.0);
+            vec3 negCol = vec3(0.10, 0.55, 0.98);
+            vec3 midCol = vec3(0.15, 0.22, 0.34);
+            vec3 posCol = vec3(0.98, 0.32, 0.24);
+            vec3 heatCol = e < 0.0 ? mix(midCol, negCol, -e) : mix(midCol, posCol, e);
+            baseCol = mix(baseCol, heatCol * (0.75 + 0.25 * ndl), uHeatmapMix);
+          }
+
+          // Anti-aliased procedural edge bevel using fwidth
+          vec2 edgeDist = min(vFaceUv, 1.0 - vFaceUv);
+          float d = min(edgeDist.x, edgeDist.y);
+          float fw = max(fwidth(d), 0.002);
+          float bevel = smoothstep(0.0, fw * 2.2 + 0.035, d);
+          float rimLine = 1.0 - smoothstep(0.0, fw * 1.6 + 0.018, d);
+
+          vec3 col = baseCol * (0.78 + 0.22 * bevel);
+          col += vec3(0.22, 0.32, 0.45) * rimLine * 0.35;
+
+          // Birth / evaporation luminous white-cyan flash
+          col = mix(col, vec3(0.88, 0.99, 1.0), vFlash * 0.72);
+
+          gl_FragColor = vec4(col, uCrystalOpacity);
+        }
+      `
+    });
+
+    const crystalMesh = new THREE.InstancedMesh(cubeGeo, crystalMat, MAX_INSTANCES);
+    crystalMesh.frustumCulled = false;
+    scene.add(crystalMesh);
+
+    // --- LAYER 2: ANALYTICAL RONKIN LIMIT SHAPE ---
+    const ronkinGeo = buildRonkinGeometry(42);
+    const ronkinMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: true,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+      uniforms: {
+        uOpacity: { value: 0.35 },
+        uTime: { value: 0 },
+        uLightDir: { value: new THREE.Vector3(0.55, 0.85, 0.45).normalize() }
+      },
+      vertexShader: /* glsl */ `
+        attribute vec3 aPhysNormal;
+        attribute float aBoundaryTau;
+        attribute vec2 aUVParam;
+
+        varying vec3 vPhysNormal;
+        varying vec3 vWorldNormal;
+        varying vec3 vWorldPos;
+        varying float vTau;
+        varying vec2 vUVParam;
+
+        void main() {
+          vPhysNormal = aPhysNormal;
+          vWorldNormal = normalize(normalMatrix * normal);
+          vTau = aBoundaryTau;
+          vUVParam = aUVParam;
+
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uOpacity;
+        uniform float uTime;
+        uniform vec3 uLightDir;
+
+        varying vec3 vPhysNormal;
+        varying vec3 vWorldNormal;
+        varying vec3 vWorldPos;
+        varying float vTau;
+        varying vec2 vUVParam;
+
+        void main() {
+          if (uOpacity < 0.01) discard;
+
+          // Blend identical Lozenge base colors by analytical normal (nx, ny, nz)
+          vec3 colX = vec3(0.133, 0.827, 0.933);
+          vec3 colY = vec3(0.984, 0.749, 0.141);
+          vec3 colZ = vec3(0.506, 0.549, 0.973);
+
+          vec3 nWeights = abs(normalize(vPhysNormal));
+          float wSum = nWeights.x + nWeights.y + nWeights.z + 1e-5;
+          vec3 baseCol = (nWeights.x * colX + nWeights.y * colY + nWeights.z * colZ) / wSum;
+
+          vec3 N = normalize(vWorldNormal);
+          if (!gl_FrontFacing) N = -N;
+          vec3 V = normalize(cameraPosition - vWorldPos);
+
+          float ndl = 0.58 + 0.42 * max(dot(N, uLightDir), 0.0);
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.8);
+
+          // Subtle Ronkin iso-contours along (u, v)
+          float gridU = abs(fract(vUVParam.x * 3.0) - 0.5);
+          float gridV = abs(fract(vUVParam.y * 3.0) - 0.5);
+          float isoLine = 1.0 - smoothstep(0.0, 0.045, min(gridU, gridV));
+
+          // Glowing cyan-white caustic border along frozen curve (tau -> 0)
+          float caustic = exp(-vTau * 24.0);
+          float pulse = 0.88 + 0.12 * sin(uTime * 2.2 + vWorldPos.x * 2.0 + vWorldPos.z * 2.0);
+
+          vec3 col = baseCol * ndl;
+          col += vec3(0.45, 0.85, 1.0) * isoLine * 0.14;
+          col += vec3(0.40, 0.88, 1.0) * fresnel * 0.32;
+          col += vec3(0.62, 0.96, 1.0) * caustic * 0.95 * pulse;
+
+          float alpha = clamp(uOpacity + caustic * 0.42 + fresnel * 0.18, 0.0, 0.98);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
+
+    const ronkinMesh = new THREE.Mesh(ronkinGeo, ronkinMat);
+    scene.add(ronkinMesh);
+
+    // --- LAYER 3: CLASSICAL C^3 COORDINATE WALLS & POWERS-OF-TEN LOG GRID ---
+    const wallsGroup = new THREE.Group();
+    const wallMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uLogScale: { value: 0.78 },
+        uTime: { value: 0 }
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vPlaneCoord;
+        void main() {
+          // PlaneGeometry centered at 0 of size L_BOX -> shift to [0, L_BOX]
+          vPlaneCoord = uv * ${L_BOX.toFixed(1)};
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uLogScale;
+        uniform float uTime;
+        varying vec2 vPlaneCoord;
+
+        float gridFactor(vec2 p, float spacing, float width) {
+          vec2 g = abs(fract(p / spacing - 0.5) - 0.5) / (fwidth(p / spacing) + 1e-5);
+          float line = min(g.x, g.y);
+          return 1.0 - min(line / width, 1.0);
+        }
+
+        void main() {
+          // Discard pixels inside the melted Amoeba region: exp(-a/2) + exp(-b/2) > 1
+          float amoebaVal = exp(-0.5 * vPlaneCoord.x) + exp(-0.5 * vPlaneCoord.y);
+          if (amoebaVal > 1.0) discard;
+
+          // Powers-of-Ten logarithmic wrapping grid driven by fract(uLogScale)
+          float f = fract(uLogScale);
+          float scaleA = pow(2.0, -f) * 0.7;
+          float scaleB = scaleA * 0.5;
+
+          float gA = gridFactor(vPlaneCoord, scaleA, 1.25) * (1.0 - f * 0.65);
+          float gB = gridFactor(vPlaneCoord, scaleB, 1.1) * (f * 0.75);
+          float grid = clamp(gA + gB, 0.0, 1.0);
+
+          // Soft glow right outside the frozen boundary
+          float borderGlow = exp(-abs(1.0 - amoebaVal) * 28.0);
+
+          // Radial fade near outer box boundary
+          float edgeFade = smoothstep(${L_BOX.toFixed(1)}, ${(L_BOX * 0.72).toFixed(1)}, max(vPlaneCoord.x, vPlaneCoord.y));
+
+          vec3 baseWall = vec3(0.04, 0.08, 0.16);
+          vec3 gridCol = vec3(0.22, 0.62, 0.88);
+          vec3 col = mix(baseWall, gridCol, grid * 0.45);
+          col += vec3(0.45, 0.92, 1.0) * borderGlow * 0.65;
+
+          float alpha = (0.28 + grid * 0.25 + borderGlow * 0.4) * edgeFade;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
+
+    const wallGeo = new THREE.PlaneGeometry(L_BOX, L_BOX);
+    // Wall Z = 0 (Floor in Three.js: threeY = 0, spanned by physX=threeZ & physY=threeX)
+    const wallZ = new THREE.Mesh(wallGeo, wallMat);
+    wallZ.rotation.x = -Math.PI / 2;
+    wallZ.position.set(L_BOX * 0.5, 0, L_BOX * 0.5);
+    wallsGroup.add(wallZ);
+
+    // Wall X = 0 (threeZ = 0, spanned by physY=threeX & physZ=threeY)
+    const wallX = new THREE.Mesh(wallGeo, wallMat);
+    wallX.position.set(L_BOX * 0.5, L_BOX * 0.5, 0);
+    wallsGroup.add(wallX);
+
+    // Wall Y = 0 (threeX = 0, spanned by physX=threeZ & physZ=threeY)
+    const wallY = new THREE.Mesh(wallGeo, wallMat);
+    wallY.rotation.y = Math.PI / 2;
+    wallY.position.set(0, L_BOX * 0.5, L_BOX * 0.5);
+    wallsGroup.add(wallY);
+
+    scene.add(wallsGroup);
+
+    // --- TORIC SPINE (TROPICAL WEB) ---
+    const spineGroup = new THREE.Group();
+    const symCenterVal = 2.0 * evalRonkinPatch1(1.0, 1.0, _tmpR).R; // ~0.646132
+    const spineCenter = physToThree(symCenterVal, symCenterVal, symCenterVal, new THREE.Vector3());
+    const legLen = L_BOX * 0.96;
+
+    const spineMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 }
+      },
+      vertexShader: /* glsl */ `
+        varying float vDist;
+        void main() {
+          vDist = uv.x;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        varying float vDist;
+        void main() {
+          float pulse = 0.55 + 0.45 * sin(vDist * 14.0 - uTime * 3.2);
+          float fade = 1.0 - smoothstep(0.75, 1.0, vDist);
+          vec3 col = mix(vec3(0.98, 0.78, 0.25), vec3(0.25, 0.92, 1.0), vDist);
+          gl_FragColor = vec4(col * (0.7 + 0.5 * pulse), 0.72 * fade);
+        }
+      `
+    });
+
+    const legTargets = [
+      physToThree(legLen, symCenterVal * 0.35, symCenterVal * 0.35, new THREE.Vector3()),
+      physToThree(symCenterVal * 0.35, legLen, symCenterVal * 0.35, new THREE.Vector3()),
+      physToThree(symCenterVal * 0.35, symCenterVal * 0.35, legLen, new THREE.Vector3())
+    ];
+    for (const endPt of legTargets) {
+      const curve = new THREE.LineCurve3(spineCenter, endPt);
+      const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.018, 6, false);
+      spineGroup.add(new THREE.Mesh(tubeGeo, spineMat));
+    }
+    // Glowing vertex node at (2R(0,0), 2R(0,0), 2R(0,0))
+    const nodeMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.9 })
+    );
+    nodeMesh.position.copy(spineCenter);
+    spineGroup.add(nodeMesh);
+    scene.add(spineGroup);
+
+    // --- LAYER 4: EMERGENT STRING-SCALE 1D CLOSED STRINGS & HOLOMORPHIC CURVES ---
+    const stringsGroup = new THREE.Group();
+    const stringMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uOpacity: { value: 0.0 },
+        uTime: { value: 0 }
+      },
+      vertexShader: /* glsl */ `
+        varying float vPhase;
+        void main() {
+          vPhase = uv.x;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uOpacity;
+        uniform float uTime;
+        varying float vPhase;
+        void main() {
+          if (uOpacity < 0.01) discard;
+          float wave = 0.6 + 0.4 * sin(vPhase * 25.1327 - uTime * 4.5);
+          vec3 col = mix(vec3(0.25, 0.92, 1.0), vec3(0.95, 0.72, 1.0), 0.5 + 0.5 * sin(vPhase * 6.283 + uTime));
+          gl_FragColor = vec4(col * (0.9 + 0.4 * wave), uOpacity * 0.9);
+        }
+      `
+    });
+
+    // Build 3 animated 1D closed string harmonic loops hovering over the smooth Ronkin surface
+    const STRING_SEGS = 96;
+    const stringLoops = [];
+    const loopConfigs = [
+      { radius: 0.42, mode: 3, speed: 2.6, amp: 0.045, offset: new THREE.Vector3(0.95, 0.95, 0.95) },
+      { radius: 0.68, mode: 4, speed: -2.1, amp: 0.055, offset: new THREE.Vector3(1.18, 1.18, 1.18) },
+      { radius: 0.24, mode: 2, speed: 3.4, amp: 0.032, offset: new THREE.Vector3(0.76, 0.76, 0.76) }
+    ];
+
+    // Orthonormal basis perpendicular to (1,1,1)
+    const diagN = new THREE.Vector3(1, 1, 1).normalize();
+    const basisU = new THREE.Vector3(1, -1, 0).normalize();
+    const basisV = new THREE.Vector3().crossVectors(diagN, basisU).normalize();
+
+    for (const cfg of loopConfigs) {
+      const posArr = new Float32Array((STRING_SEGS + 1) * 3);
+      const uvArr = new Float32Array((STRING_SEGS + 1) * 2);
+      for (let i = 0; i <= STRING_SEGS; i++) {
+        uvArr[i * 2] = i / STRING_SEGS;
+        uvArr[i * 2 + 1] = 0;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+      const line = new THREE.Line(geo, stringMat);
+      stringsGroup.add(line);
+      stringLoops.push({ cfg, posArr, geo });
+    }
+    scene.add(stringsGroup);
+
+    function updateEmergentStrings(nowSec) {
+      for (const item of stringLoops) {
+        const { cfg, posArr, geo } = item;
+        for (let i = 0; i <= STRING_SEGS; i++) {
+          const theta = (i / STRING_SEGS) * Math.PI * 2;
+          const harmonic = Math.sin(cfg.mode * theta + nowSec * cfg.speed);
+          const r = cfg.radius + cfg.amp * harmonic;
+          const axial = cfg.amp * 0.85 * Math.cos(cfg.mode * theta - nowSec * cfg.speed * 0.8);
+
+          const x = cfg.offset.x + r * (Math.cos(theta) * basisU.x + Math.sin(theta) * basisV.x) + axial * diagN.x;
+          const y = cfg.offset.y + r * (Math.cos(theta) * basisU.y + Math.sin(theta) * basisV.y) + axial * diagN.y;
+          const z = cfg.offset.z + r * (Math.cos(theta) * basisU.z + Math.sin(theta) * basisV.z) + axial * diagN.z;
+
+          posArr[i * 3]     = x;
+          posArr[i * 3 + 1] = y;
+          posArr[i * 3 + 2] = z;
+        }
+        geo.attributes.position.needsUpdate = true;
+      }
+    }
+
+    // =========================================================================
+    // 6. APPLICATION STATE & COUPLED / DECOUPLED RG MAPPING
+    // =========================================================================
+    const state = {
+      logScale: 0.78,
+      coupled: true,
+      gs: 0.208,
+      lastGs: 0.208,
+      crystalOpacity: 1.0,
+      ronkinOpacity: 0.35,
+      stringOpacity: 0.0,
+      showRonkin: true,
+      showSpine: true,
+      showStrings: true,
+      showWalls: true,
+      showHeatmap: false,
+      paused: false,
+      cruising: false,
+      cruiseDir: 1
+    };
+
+    function computeCoupledParams(s) {
+      // Smoothly maps s in [0, 2] -> g_s from 0.55 down to 0.0457
+      const gs = 0.55 * Math.pow(10, -0.54 * s);
+      // Smooth crossfade between discrete Planck cubes and analytical Ronkin limit shape
+      const crystalOp = 1.0 - THREE.MathUtils.smoothstep(s, 1.38, 1.96) * 0.84;
+      const ronkinOp  = 0.14 + THREE.MathUtils.smoothstep(s, 0.55, 1.65) * 0.74;
+      const stringOp  = THREE.MathUtils.smoothstep(s, 1.15, 1.72);
+      return { gs, crystalOp, ronkinOp, stringOp };
+    }
+
+    function applyStateToUniforms() {
+      if (state.coupled) {
+        const p = computeCoupledParams(state.logScale);
+        state.gs = p.gs;
+        state.crystalOpacity = p.crystalOp;
+        state.ronkinOpacity = p.ronkinOp;
+        state.stringOpacity = p.stringOp;
+      } else {
+        state.stringOpacity = THREE.MathUtils.smoothstep(state.logScale, 1.15, 1.72);
+      }
+
+      crystalMat.uniforms.uGs.value = state.gs;
+      crystalMat.uniforms.uCrystalOpacity.value = state.crystalOpacity;
+      crystalMat.uniforms.uHeatmapMix.value = state.showHeatmap ? 1.0 : 0.0;
+
+      ronkinMesh.visible = state.showRonkin;
+      ronkinMat.uniforms.uOpacity.value = state.ronkinOpacity;
+
+      wallsGroup.visible = state.showWalls;
+      wallMat.uniforms.uLogScale.value = state.logScale;
+
+      spineGroup.visible = state.showSpine;
+      stringsGroup.visible = state.showStrings && state.stringOpacity > 0.01;
+      stringMat.uniforms.uOpacity.value = state.stringOpacity;
+    }
+
+    // =========================================================================
+    // 7. SMOOTH CAMERA PRESET TRANSITIONS (PERSPECTIVE & ORTHOGRAPHIC)
+    // =========================================================================
+    let camAnim = null;
+
+    function switchCameraPreset(presetName) {
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      const btnMap = { '3d': 'btn-cam-3d', 'iso': 'btn-cam-iso', 'amoeba': 'btn-cam-amoeba' };
+      document.getElementById(btnMap[presetName])?.classList.add('active');
+
+      const useOrtho = (presetName === 'amoeba');
+      const targetCam = useOrtho ? orthoCam : perspCam;
+
+      if (activeCamera !== targetCam) {
+        targetCam.position.copy(activeCamera.position);
+        activeCamera = targetCam;
+        controls.dispose();
+        controls = new OrbitControls(activeCamera, renderer.domElement);
+        controls.target.copy(TARGET_CENTER);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.minDistance = 1.4;
+        controls.maxDistance = 18.0;
+        if (useOrtho) {
+          orthoCam.zoom = 1.05;
+          orthoCam.updateProjectionMatrix();
+        }
+      }
+
+      const endPos = new THREE.Vector3();
+      const endTarget = TARGET_CENTER.clone();
+      if (presetName === '3d') {
+        endPos.set(4.8, 4.4, 5.2);
+      } else if (presetName === 'iso') {
+        endPos.set(5.4, 5.4, 5.4);
+      } else {
+        // Amoeba Orthographic aligned along (1,1,1)
+        endPos.set(6.5, 6.5, 6.5);
+        endTarget.set(0.95, 0.95, 0.95);
+      }
+
+      camAnim = {
+        startTime: performance.now(),
+        duration: 620,
+        startPos: activeCamera.position.clone(),
+        endPos,
+        startTarget: controls.target.clone(),
+        endTarget
+      };
+    }
+
+    // =========================================================================
+    // 8. UI WIRING & TELEMETRY HUD UPDATES
+    // =========================================================================
+    const elPhasePill   = document.getElementById('phase-pill');
+    const elPhaseDot    = document.getElementById('phase-dot');
+    const elPhaseLabel  = document.getElementById('phase-label');
+    const elFps         = document.getElementById('hud-fps');
+    const elValScale    = document.getElementById('val-scale');
+    const elValGs       = document.getElementById('val-gs');
+    const elValVolSim   = document.getElementById('val-vol-sim');
+    const elValVolErr   = document.getElementById('val-vol-err');
+    const elBarConv     = document.getElementById('bar-convergence');
+    const elTotalCubes  = document.getElementById('val-total-cubes');
+    const elShellCubes  = document.getElementById('val-shell-cubes');
+    const elRms         = document.getElementById('val-rms');
+
+    const sliderLogScale = document.getElementById('slider-log-scale');
+    const readoutS       = document.getElementById('readout-s');
+    const sliderGs       = document.getElementById('slider-gs');
+    const readoutGsMan   = document.getElementById('readout-gs-manual');
+    const sliderCrysOp   = document.getElementById('slider-crystal-op');
+    const readoutCrysOp  = document.getElementById('readout-crystal-op');
+    const sliderLimOp    = document.getElementById('slider-limit-op');
+    const readoutLimOp   = document.getElementById('readout-limit-op');
+
+    function updateTelemetryHUD(fps) {
+      const s = state.logScale;
+      const gs = state.gs;
+      const q = Math.exp(-gs);
+      const scaleVal = Math.pow(10, s);
+
+      // Phase indicator pill
+      if (s < 0.65) {
+        elPhasePill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border bg-cyan-500/15 border-cyan-400/40 text-cyan-300';
+        elPhaseDot.className = 'w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse';
+        elPhaseLabel.textContent = '普朗克量子泡沫相 (s < 0.65)';
+      } else if (s < 1.30) {
+        elPhasePill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border bg-amber-500/15 border-amber-400/40 text-amber-300';
+        elPhaseDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+        elPhaseLabel.textContent = '粗粒化相變區 (0.65 ≤ s < 1.30)';
+      } else {
+        elPhasePill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border bg-indigo-500/20 border-indigo-400/45 text-indigo-300';
+        elPhaseDot.className = 'w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse';
+        elPhaseLabel.textContent = '弦尺度平滑幾何 (s ≥ 1.30)';
+      }
+
+      elFps.textContent = `${Math.round(fps)} FPS`;
+      elValScale.innerHTML = `10<sup>${s.toFixed(2)}</sup> ≈ ${scaleVal.toFixed(scaleVal >= 10 ? 1 : 2)}`;
+      elValGs.textContent = `${gs.toFixed(3)} / ${q.toFixed(3)}`;
+
+      // Volume convergence verification: g_s^3 |pi| vs 2 zeta(3)
+      const simVol = gs * gs * gs * totalVolume;
+      const relErr = Math.abs(simVol - TWO_ZETA_3) / TWO_ZETA_3;
+      elValVolSim.textContent = simVol.toFixed(4);
+      elValVolErr.textContent = `誤差 ${(relErr * 100).toFixed(1)}%`;
+      const convPct = clamp((1.0 - relErr) * 100, 5, 100);
+      elBarConv.style.width = `${convPct.toFixed(1)}%`;
+
+      elTotalCubes.textContent = totalVolume.toLocaleString('en-US');
+      const cullPct = totalVolume > 0 ? Math.round((1 - exposedShellCount / totalVolume) * 100) : 0;
+      elShellCubes.textContent = `${exposedShellCount.toLocaleString('en-US')} (-${Math.max(0, cullPct)}%)`;
+      elRms.textContent = currentRmsError.toFixed(3);
+    }
+
+    // Event Listeners
+    sliderLogScale.addEventListener('input', (e) => {
+      state.cruising = false;
+      updateCruiseButtonUI();
+      state.logScale = parseFloat(e.target.value);
+      readoutS.textContent = state.logScale.toFixed(2);
+      applyStateToUniforms();
+    });
+
+    document.getElementById('btn-mode-coupled').addEventListener('click', () => {
+      state.coupled = true;
+      document.getElementById('btn-mode-coupled').className = 'py-1.5 rounded-lg text-[11px] font-medium bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 transition';
+      document.getElementById('btn-mode-decoupled').className = 'py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-slate-200 border border-transparent transition';
+      document.getElementById('decoupled-controls').classList.add('hidden');
+      applyStateToUniforms();
+    });
+
+    document.getElementById('btn-mode-decoupled').addEventListener('click', () => {
+      state.coupled = false;
+      document.getElementById('btn-mode-decoupled').className = 'py-1.5 rounded-lg text-[11px] font-medium bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 transition';
+      document.getElementById('btn-mode-coupled').className = 'py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-slate-200 border border-transparent transition';
+      document.getElementById('decoupled-controls').classList.remove('hidden');
+
+      sliderGs.value = state.gs.toFixed(3);
+      readoutGsMan.textContent = state.gs.toFixed(3);
+      sliderCrysOp.value = state.crystalOpacity.toFixed(2);
+      readoutCrysOp.textContent = `${Math.round(state.crystalOpacity * 100)}%`;
+      sliderLimOp.value = state.ronkinOpacity.toFixed(2);
+      readoutLimOp.textContent = `${Math.round(state.ronkinOpacity * 100)}%`;
+    });
+
+    sliderGs.addEventListener('input', (e) => {
+      state.gs = parseFloat(e.target.value);
+      readoutGsMan.textContent = state.gs.toFixed(3);
+      applyStateToUniforms();
+    });
+    sliderCrysOp.addEventListener('input', (e) => {
+      state.crystalOpacity = parseFloat(e.target.value);
+      readoutCrysOp.textContent = `${Math.round(state.crystalOpacity * 100)}%`;
+      applyStateToUniforms();
+    });
+    sliderLimOp.addEventListener('input', (e) => {
+      state.ronkinOpacity = parseFloat(e.target.value);
+      readoutLimOp.textContent = `${Math.round(state.ronkinOpacity * 100)}%`;
+      applyStateToUniforms();
+    });
+
+    // Auto RG Cruise Toggle
+    function updateCruiseButtonUI() {
+      document.getElementById('icon-cruise-play').classList.toggle('hidden', state.cruising);
+      document.getElementById('icon-cruise-stop').classList.toggle('hidden', !state.cruising);
+      document.getElementById('label-cruise').textContent = state.cruising
+        ? '停止尺度巡航 (巡航中...)'
+        : '自動尺度巡航 (RG Flow: 0 → 2)';
+    }
+
+    document.getElementById('btn-rg-cruise').addEventListener('click', () => {
+      state.cruising = !state.cruising;
+      if (state.cruising && state.logScale >= 1.98) {
+        state.logScale = 0.0;
+      }
+      updateCruiseButtonUI();
+    });
+
+    // Camera presets
+    document.getElementById('btn-cam-3d').addEventListener('click', () => switchCameraPreset('3d'));
+    document.getElementById('btn-cam-iso').addEventListener('click', () => switchCameraPreset('iso'));
+    document.getElementById('btn-cam-amoeba').addEventListener('click', () => switchCameraPreset('amoeba'));
+
+    // Layer toggles
+    function wireToggle(id, key) {
+      const btn = document.getElementById(id);
+      btn.addEventListener('click', () => {
+        state[key] = !state[key];
+        btn.classList.toggle('active', state[key]);
+        applyStateToUniforms();
+      });
+    }
+    wireToggle('toggle-ronkin', 'showRonkin');
+    wireToggle('toggle-spine', 'showSpine');
+    wireToggle('toggle-strings', 'showStrings');
+    wireToggle('toggle-walls', 'showWalls');
+    wireToggle('toggle-heatmap', 'showHeatmap');
+
+    // Pause / Thermalize actions
+    const btnPause = document.getElementById('btn-pause');
+    btnPause.addEventListener('click', () => {
+      state.paused = !state.paused;
+      btnPause.textContent = state.paused ? '繼續漲落' : '暫停漲落';
+      btnPause.classList.toggle('border-cyan-400/50', state.paused);
+      btnPause.classList.toggle('text-cyan-300', state.paused);
+    });
+
+    document.getElementById('btn-thermalize').addEventListener('click', () => {
+      for (let k = 0; k < 40; k++) gibbsSweep(state.gs);
+      rebuildShellInstances(state.gs, performance.now() * 0.001, aGridPosAttr, aAnimAttr, crystalMesh);
+    });
+
+    // Collapsible HUD & Control Panel
+    const hudBody = document.getElementById('hud-body');
+    const hudChevron = document.getElementById('icon-hud-chevron');
+    document.getElementById('btn-toggle-hud').addEventListener('click', () => {
+      const collapsed = hudBody.classList.toggle('hidden');
+      hudChevron.style.transform = collapsed ? 'rotate(-90deg)' : 'rotate(0deg)';
+    });
+
+    const controlPanel = document.getElementById('control-panel');
+    const btnOpenControls = document.getElementById('btn-open-controls');
+    document.getElementById('btn-close-controls').addEventListener('click', () => {
+      controlPanel.classList.add('hidden');
+      btnOpenControls.classList.remove('hidden');
+    });
+    btnOpenControls.addEventListener('click', () => {
+      controlPanel.classList.remove('hidden');
+      btnOpenControls.classList.add('hidden');
+    });
+
+    // Collapse control panel by default on small mobile screens for breathing room
+    if (window.innerWidth < 640) {
+      controlPanel.classList.add('hidden');
+      btnOpenControls.classList.remove('hidden');
+    }
+
+    // Window Resize Handler
+    window.addEventListener('resize', () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const asp = w / h;
+      perspCam.aspect = asp;
+      perspCam.updateProjectionMatrix();
+
+      orthoCam.left = -orthoFrustum * asp * 0.5;
+      orthoCam.right = orthoFrustum * asp * 0.5;
+      orthoCam.top = orthoFrustum * 0.5;
+      orthoCam.bottom = -orthoFrustum * 0.5;
+      orthoCam.updateProjectionMatrix();
+
+      renderer.setSize(w, h);
+    });
+
+    // =========================================================================
+    // 9. INITIALIZATION & MAIN ANIMATION LOOP
+    // =========================================================================
+    applyStateToUniforms();
+    for (let k = 0; k < 35; k++) gibbsSweep(state.gs);
+    rebuildShellInstances(state.gs, 0, aGridPosAttr, aAnimAttr, crystalMesh);
+
+    let lastFrameTime = performance.now();
+    let fpsSmooth = 60;
+    let lastHudUpdate = 0;
+
+    function animate(nowMs) {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(0.05, (nowMs - lastFrameTime) * 0.001);
+      lastFrameTime = nowMs;
+      const nowSec = nowMs * 0.001;
+
+      if (dt > 0) {
+        fpsSmooth = fpsSmooth * 0.92 + (1.0 / dt) * 0.08;
+      }
+
+      // Auto RG Flow Cruise
+      if (state.cruising) {
+        state.logScale += dt * 0.19 * state.cruiseDir;
+        if (state.logScale >= 2.0) {
+          state.logScale = 2.0;
+          state.cruiseDir = -1;
+        } else if (state.logScale <= 0.0) {
+          state.logScale = 0.0;
+          state.cruiseDir = 1;
+        }
+        sliderLogScale.value = state.logScale.toFixed(3);
+        readoutS.textContent = state.logScale.toFixed(2);
+        applyStateToUniforms();
+      }
+
+      // Stochastic Evolution
+      if (!state.paused) {
+        const gsChanged = Math.abs(state.gs - state.lastGs) > 1e-4;
+        if (gsChanged) {
+          // Rapid thermalization via Red-Black Checkerboard Gibbs sweeps
+          for (let s = 0; s < 8; s++) gibbsSweep(state.gs);
+          state.lastGs = state.gs;
+        } else {
+          // Steady-state localized Glauber single-cube quantum foam breathing
+          const proposals = Math.min(420, Math.max(45, Math.round(140 / state.gs)));
+          glauberStep(state.gs, proposals, nowSec);
+        }
+        rebuildShellInstances(state.gs, nowSec, aGridPosAttr, aAnimAttr, crystalMesh);
+      }
+
+      // Update animated shaders & emergent strings
+      ronkinMat.uniforms.uTime.value = nowSec;
+      wallMat.uniforms.uTime.value = nowSec;
+      spineMat.uniforms.uTime.value = nowSec;
+      stringMat.uniforms.uTime.value = nowSec;
+      if (stringsGroup.visible) {
+        updateEmergentStrings(nowSec);
+      }
+
+      // Smooth cubic-eased camera transitions
+      if (camAnim) {
+        const t = clamp((nowMs - camAnim.startTime) / camAnim.duration, 0, 1);
+        const ease = 1 - Math.pow(1 - t, 3);
+        activeCamera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+        if (t >= 1) camAnim = null;
+      }
+
+      controls.update();
+      renderer.render(scene, activeCamera);
+
+      // Update HUD at ~10 Hz to avoid DOM thrashing
+      if (nowMs - lastHudUpdate > 95) {
+        updateTelemetryHUD(fpsSmooth);
+        lastHudUpdate = nowMs;
+      }
+    }
+
+    window.addEventListener('load', () => {
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>
